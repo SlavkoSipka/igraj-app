@@ -1,10 +1,10 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
-import 'leaflet/dist/leaflet.css'
 import { supabase } from '@/lib/supabaseClient'
 import { Event } from '@/lib/types'
 import { DEFAULT_MAP_CENTER } from '@/lib/constants'
+import 'leaflet/dist/leaflet.css'
 
 // Dinamički import Leaflet komponenti (samo na klijentu)
 const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapContainer), { ssr: false })
@@ -20,11 +20,18 @@ export default function MapView() {
 
   // Učitavamo Leaflet samo u browseru
   useEffect(() => {
-    import('leaflet').then((leaflet) => setLeaflet(leaflet.default))
+    if (typeof window !== 'undefined') {
+      // Učitaj Leaflet library
+      import('leaflet').then((leaflet) => {
+        setLeaflet(leaflet.default)
+      })
+      // Inicijalizuj ikone
+      import('@/lib/leafletConfig').then((m) => m.initLeafletIcons())
+    }
   }, [])
 
   useEffect(() => {
-    if (navigator.geolocation) {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => setPosition([pos.coords.latitude, pos.coords.longitude]),
         () => console.log('Geolocation not allowed')

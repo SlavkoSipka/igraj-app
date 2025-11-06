@@ -3,22 +3,10 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
-import 'leaflet/dist/leaflet.css'
 import { useRouter } from 'next/navigation'
 import { Event } from '@/lib/types'
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, ROUTES } from '@/lib/constants'
-
-// Dinamički import Leaflet-a samo na klijentu
-const L = typeof window !== 'undefined' ? require('leaflet') : null
-
-// Ako smo u browseru, postavimo marker ikonu
-if (L) {
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: '/leaflet/images/marker-icon-2x.png',
-    iconUrl: '/leaflet/images/marker-icon.png',
-    shadowUrl: '/leaflet/images/marker-shadow.png',
-  })
-}
+import 'leaflet/dist/leaflet.css'
 
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
 const TileLayer = dynamic(() => import('react-leaflet').then((m) => m.TileLayer), { ssr: false })
@@ -32,6 +20,13 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null)
 
   const router = useRouter()
+
+  // Inicijalizuj Leaflet ikone samo u browseru
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      import('@/lib/leafletConfig').then((m) => m.initLeafletIcons())
+    }
+  }, [])
 
   useEffect(() => {
     async function checkAuth() {
@@ -48,10 +43,9 @@ export default function HomePage() {
     checkAuth()
   }, [router])
 
-
   useEffect(() => {
     // uzmi lokaciju korisnika ako postoji
-    if (navigator.geolocation) {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => setCenter([pos.coords.latitude, pos.coords.longitude]),
         () => {}

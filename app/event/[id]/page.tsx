@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import dynamic from 'next/dynamic'
-import 'leaflet/dist/leaflet.css'
 import { useRouter } from 'next/navigation'
 import { Event, User } from '@/lib/types'
 import { ROUTES, MESSAGES } from '@/lib/constants'
 import { formatDateTime } from '@/lib/utils'
+import 'leaflet/dist/leaflet.css'
 
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
 const TileLayer = dynamic(() => import('react-leaflet').then((m) => m.TileLayer), { ssr: false })
@@ -21,6 +21,13 @@ export default function EventPage() {
   const [participants, setParticipants] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Inicijalizuj Leaflet ikone samo u browseru
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      import('@/lib/leafletConfig').then((m) => m.initLeafletIcons())
+    }
+  }, [])
 
   // Učitaj korisnika
   useEffect(() => {

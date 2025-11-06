@@ -1,29 +1,22 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
-import L from 'leaflet'
-import { useMapEvents } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
 import { supabase } from '@/lib/supabaseClient'
 import { useRouter } from 'next/navigation'
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, VALIDATION, MESSAGES, ROUTES } from '@/lib/constants'
 import { isEmpty } from '@/lib/utils'
+import 'leaflet/dist/leaflet.css'
 
-delete (L.Icon.Default.prototype as any)._getIconUrl
-
-// Dinamički importujemo samo React Leaflet komponente (ne hookove)
+// Dinamički importujemo SVE React Leaflet komponente i CSS
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
 const TileLayer = dynamic(() => import('react-leaflet').then((m) => m.TileLayer), { ssr: false })
 const Marker = dynamic(() => import('react-leaflet').then((m) => m.Marker), { ssr: false })
 
-function ClickToSet({ onPick }: { onPick: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click(e) {
-      onPick(e.latlng.lat, e.latlng.lng)
-    },
-  })
-  return null
-}
+// ClickToSet komponenta mora biti dinamički importovana jer koristi useMapEvents
+const ClickToSet = dynamic(
+  () => import('@/components/MapClickHandler').then((m) => m.MapClickHandler),
+  { ssr: false }
+)
 
 export default function CreateEventPage() {
   const router = useRouter()
@@ -34,13 +27,19 @@ export default function CreateEventPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    // Inicijalizuj Leaflet ikone samo u browseru
+    if (typeof window !== 'undefined') {
+      import('@/lib/leafletConfig').then((m) => m.initLeafletIcons())
+    }
+    
     supabase.auth.getUser().then(({ data }) => {
       console.log('Ulogovani korisnik:', data.user)
     })
   }, [])
 
   useEffect(() => {
-    if (navigator.geolocation) {
+    // Provera da li smo u browseru
+    if (typeof window !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => setCenter([pos.coords.latitude, pos.coords.longitude]),
         () => {}
